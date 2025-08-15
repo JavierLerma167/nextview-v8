@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mi Lista - Nextview</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="main.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Estilos existentes... */
+    
+    .header-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .add-content-btn {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .add-content-btn:hover {
+      background-color: #3e8e41;
+    }
+    
+    .add-content-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.8);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .modal-content {
+      background-color: #222;
+      padding: 2rem;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .close-modal {
+      background: none;
+      border: none;
+      color: #f5f5f5;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    
+    .search-content-input {
+      width: 100%;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+      border-radius: 5px;
+      border: none;
+      background-color: #333;
+      color: white;
+    }
+    
+    .search-results {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    
+    .search-result-item {
+      display: flex;
+      background-color: #333;
+      padding: 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    
+    .search-result-item:hover {
+      background-color: #444;
+    }
+    
+    .search-result-poster {
+      width: 60px;
+      height: 90px;
+      object-fit: cover;
+      border-radius: 4px;
+      margin-right: 1rem;
+    }
+    
+    .search-result-info {
+      flex: 1;
+    }
+    
+    .search-result-title {
+      margin: 0 0 0.5rem 0;
+      font-size: 1rem;
+    }
+    
+    .search-result-type {
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <button class="back-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i> Volver</button>
+  
+  <div class="header-container">
+    <h1>Mi Lista</h1>
+    <button class="add-content-btn" id="addContentBtn">
+      <i class="fas fa-plus"></i> Añadir Contenido
+    </button>
+  </div>
+  
+  <div id="watchlistContainer">
+    <p>Cargando tu lista...</p>
+  </div>
+  
+  <!-- Modal para añadir contenido -->
+  <div class="add-content-modal" id="addContentModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Añadir a Mi Lista</h2>
+        <button class="close-modal" id="closeModalBtn">&times;</button>
+      </div>
+      
+      <input type="text" 
+             class="search-content-input" 
+             id="searchContentInput" 
+             placeholder="Buscar películas o series...">
+      
+      <div class="search-results" id="searchResults">
+        <!-- Los resultados de búsqueda aparecerán aquí -->
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    // Función principal para cargar la watchlist
+    async function loadWatchlist() {
+      try {
+        // Verificar autenticación
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+          showMessage('Debes iniciar sesión para ver tu lista.');
+          document.getElementById('addContentBtn').style.display = 'none';
+          return;
+        }
+
+        // Cargar items de la watchlist con JOIN a contenido
+        const { data: watchlistItems, error } = await supabase
+          .from('watchlist')
+          .select(`
+            content_id,
+            contenido:content_id (
+              id,
+              titulo,
+              poster_url,
+              descripcion,
+              tipo,
+              genero
+            )
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        // Mostrar resultados
+        if (!watchlistItems.length) {
+          showMessage('No tienes contenido en tu lista aún.');
+        } else {
+          renderWatchlist(watchlistItems);
+        }
+      } catch (err) {
+        console.error('Error:', err);
+        showMessage('Error cargando tu lista. Intenta nuevamente.', true);
+      }
+    }
+
+    // Renderizar los items de la watchlist
+    function renderWatchlist(items) {
+      const container = document.getElementById('watchlistContainer');
+      container.innerHTML = items.map(item => `
+        <div class="content-card" onclick="location.href='detail.html?id=${item.contenido.id}'">
+          <img src="${item.contenido.poster_url || 'assets/images/default-poster.jpg'}" 
+               alt="${item.contenido.titulo}" 
+               class="card-img" 
+               onerror="this.src='assets/images/default-poster.jpg'">
+          <div class="card-info">
+            <h3>${item.contenido.titulo}</h3>
+            <div class="meta-info">
+              <span class="type-badge">${item.contenido.tipo === 'pelicula' ? '🎬 Película' : '📺 Serie'}</span>
+              ${item.contenido.genero ? `<span class="genre">${item.contenido.genero.split(',')[0].trim()}</span>` : ''}
+            </div>
+            <button onclick="event.stopPropagation(); removeFromWatchlist(${item.contenido.id});">
+              <i class="fas fa-trash"></i> Quitar
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Eliminar de la watchlist
+    async function removeFromWatchlist(contentId) {
+      if (!confirm('¿Seguro que quieres quitar este contenido de tu lista?')) return;
+      
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { error } = await supabase
+          .from('watchlist')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('content_id', contentId);
+
+        if (error) throw error;
+        
+        loadWatchlist(); // Recargar la lista
+      } catch (err) {
+        console.error('Error eliminando:', err);
+        alert('Error al quitar de tu lista.');
+      }
+    }
+
+    // Añadir a la watchlist
+    async function addToWatchlist(contentId) {
+      try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+        if (userError || !user) {
+          alert('Debes iniciar sesión para añadir a tu lista.');
+          return;
+        }
+
+        // Verificar si ya está en la lista
+        const { data: existing, error: checkError } = await supabase
+          .from('watchlist')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('content_id', contentId)
+          .maybeSingle();
+
+        if (checkError) throw checkError;
+
+        if (existing) {
+          alert('Este contenido ya está en tu lista.');
+          return;
+        }
+
+        // Añadir a la lista
+        const { error } = await supabase
+          .from('watchlist')
+          .insert([{ 
+            user_id: user.id, 
+            content_id: contentId 
+          }]);
+
+        if (error) throw error;
+
+        alert('Contenido añadido a tu lista con éxito.');
+        loadWatchlist(); // Recargar la lista
+        closeModal(); // Cerrar el modal
+      } catch (err) {
+        console.error('Error añadiendo a la lista:', err);
+        alert('Error al añadir a tu lista.');
+      }
+    }
+
+    // Buscar contenido para añadir
+    async function searchContent(query) {
+      try {
+        const { data, error } = await supabase
+          .from('contenido')
+          .select('*')
+          .ilike('titulo', `%${query}%`)
+          .limit(10);
+
+        if (error) throw error;
+
+        displaySearchResults(data);
+      } catch (err) {
+        console.error('Error buscando contenido:', err);
+        document.getElementById('searchResults').innerHTML = 
+          '<p>Error al buscar contenido. Intenta nuevamente.</p>';
+      }
+    }
+
+    // Mostrar resultados de búsqueda
+    function displaySearchResults(results) {
+      const container = document.getElementById('searchResults');
+      
+      if (!results || results.length === 0) {
+        container.innerHTML = '<p>No se encontraron resultados.</p>';
+        return;
+      }
+
+      container.innerHTML = results.map(item => `
+        <div class="search-result-item" onclick="addToWatchlist(${item.id})">
+          <img src="${item.poster_url || 'assets/images/default-poster.jpg'}" 
+               alt="${item.titulo}" 
+               class="search-result-poster"
+               onerror="this.src='assets/images/default-poster.jpg'">
+          <div class="search-result-info">
+            <h3 class="search-result-title">${item.titulo}</h3>
+            <p class="search-result-type">
+              ${item.tipo === 'pelicula' ? 'Película' : 'Serie'}
+              ${item.genero ? ` • ${item.genero.split(',')[0].trim()}` : ''}
+            </p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Mostrar/ocultar modal
+    function openModal() {
+      document.getElementById('addContentModal').style.display = 'flex';
+      document.getElementById('searchContentInput').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('addContentModal').style.display = 'none';
+      document.getElementById('searchContentInput').value = '';
+      document.getElementById('searchResults').innerHTML = '';
+    }
+
+    // Mostrar mensajes de estado
+    function showMessage(msg, isError = false) {
+      const container = document.getElementById('watchlistContainer');
+      container.innerHTML = `<p style="color: ${isError ? '#ff4444' : '#ffffff'}">${msg}</p>`;
+    }
+
+    // Iniciar cuando el DOM esté listo
+    document.addEventListener('DOMContentLoaded', () => {
+      loadWatchlist();
+      
+      // Configurar eventos del modal
+      document.getElementById('addContentBtn').addEventListener('click', openModal);
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      
+      // Buscar contenido cuando se escribe
+      document.getElementById('searchContentInput').addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        if (query.length > 2) {
+          searchContent(query);
+        } else {
+          document.getElementById('searchResults').innerHTML = 
+            '<p>Escribe al menos 3 caracteres para buscar.</p>';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

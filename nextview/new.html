@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nuevos Lanzamientos - Nextview</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="main.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    .new-content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .sort-options {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .sort-btn {
+      background-color: #333;
+      color: #f5f5f5;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    
+    .sort-btn.active {
+      background-color: #e50914;
+    }
+    
+    .sort-btn:hover {
+      background-color: #444;
+    }
+    
+    .new-content-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1.5rem;
+    }
+    
+    .new-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background-color: #e50914;
+      color: white;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    
+    .content-card {
+      position: relative;
+    }
+    
+    .content-date {
+      font-size: 0.8rem;
+      color: #aaa;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+
+<body class="dark-mode">
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <button class="sidebar-toggle"><i class="fas fa-bars"></i></button>
+      <a href="index.html" class="logo">
+        <span class="logo-icon">N</span>
+        <span class="logo-text">NEXTVIEW</span>
+      </a>
+    </div>
+
+    <div class="navbar-search">
+      <div class="search-container">
+        <input type="text" placeholder="Buscar en nuevos lanzamientos..." class="search-input" id="searchInput" />
+        <button class="search-btn" id="searchBtn"><i class="fas fa-search"></i></button>
+      </div>
+    </div>
+
+    <div class="navbar-actions">
+      <button class="notifications-btn">
+        <i class="fas fa-bell"></i>
+        <span class="notification-badge">3</span>
+      </button>
+      <div class="profile-dropdown">
+        <img src="assets/images/default-avatar.jpg" alt="Perfil" class="profile-avatar" />
+        <div class="dropdown-menu">
+          <a href="profile.html"><i class="fas fa-user"></i> Mi Perfil</a>
+          <a href="settings.html"><i class="fas fa-cog"></i> Configuración</a>
+          <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <a href="index.html" class="nav-item">
+        <i class="fas fa-home"></i><span>Inicio</span>
+      </a>
+      <a href="movies.html" class="nav-item">
+        <i class="fas fa-film"></i><span>Películas</span>
+      </a>
+      <a href="series.html" class="nav-item">
+        <i class="fas fa-tv"></i><span>Series</span>
+      </a>
+      <a href="favoritos.html" class="nav-item">
+        <i class="fas fa-heart"></i><span>Favoritos</span>
+      </a>
+      <a href="watchlist.html" class="nav-item">
+        <i class="fas fa-bookmark"></i><span>Mi Lista</span>
+      </a>
+      <div class="sidebar-divider"></div>
+      <a href="genres.html" class="nav-item">
+        <i class="fas fa-tags"></i><span>Géneros</span>
+      </a>
+      <a href="new.html" class="nav-item active">
+        <i class="fas fa-star"></i><span>Nuevos Lanzamientos</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle">
+        <i class="fas fa-moon"></i><span>Modo Oscuro</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenido principal -->
+  <main class="main-content">
+    <div class="new-content-header">
+      <h1>Nuevos Lanzamientos</h1>
+      <div class="sort-options">
+        <button class="sort-btn active" id="sortNewestBtn">Más nuevos primero</button>
+        <button class="sort-btn" id="sortOldestBtn">Más antiguos primero</button>
+      </div>
+    </div>
+    
+    <div id="newContentContainer" class="new-content-grid">
+      <!-- El contenido se cargará aquí dinámicamente -->
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="main-footer">
+    <div class="footer-content">
+      <div class="footer-logo">
+        <span class="logo-icon">N</span>
+        <span class="logo-text">NEXTVIEW</span>
+      </div>
+      <div class="footer-links">
+        <div class="link-group">
+          <h3>Navegación</h3>
+          <a href="index.html">Inicio</a>
+          <a href="movies.html">Películas</a>
+          <a href="series.html">Series</a>
+          <a href="new.html">Nuevo</a>
+        </div>
+        <div class="link-group">
+          <h3>Legal</h3>
+          <a href="#">Términos</a>
+          <a href="#">Privacidad</a>
+          <a href="#">Cookies</a>
+        </div>
+        <div class="link-group">
+          <h3>Contacto</h3>
+          <a href="#">Soporte</a>
+          <a href="#">Facebook</a>
+          <a href="#">Twitter</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-copyright">
+      <p>&copy; 2025 Nextview. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Cargar contenido nuevo al inicio (ordenado por fecha descendente)
+      loadNewContent('desc');
+      
+      // Configurar botones de ordenación
+      document.getElementById('sortNewestBtn').addEventListener('click', () => {
+        document.getElementById('sortNewestBtn').classList.add('active');
+        document.getElementById('sortOldestBtn').classList.remove('active');
+        loadNewContent('desc');
+      });
+      
+      document.getElementById('sortOldestBtn').addEventListener('click', () => {
+        document.getElementById('sortOldestBtn').classList.add('active');
+        document.getElementById('sortNewestBtn').classList.remove('active');
+        loadNewContent('asc');
+      });
+      
+      // Configurar búsqueda
+      const searchInput = document.getElementById('searchInput');
+      const searchBtn = document.getElementById('searchBtn');
+      
+      if (searchInput && searchBtn) {
+        searchBtn.addEventListener('click', () => {
+          const searchTerm = searchInput.value.trim();
+          if (searchTerm) {
+            searchNewContent(searchTerm);
+          }
+        });
+        
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const searchTerm = searchInput.value.trim();
+            if (searchTerm) {
+              searchNewContent(searchTerm);
+            }
+          }
+        });
+      }
+    });
+    
+    // Función para cargar contenido nuevo
+    async function loadNewContent(order = 'desc') {
+      try {
+        const container = document.getElementById('newContentContainer');
+        container.innerHTML = '<p>Cargando nuevos lanzamientos...</p>';
+        
+        // Obtener contenido ordenado por fecha de creación
+        const { data, error } = await supabase
+          .from('contenido')
+          .select('*')
+          .order('created_at', { ascending: order === 'asc' });
+          
+        if (error) throw error;
+        
+        if (!data || data.length === 0) {
+          container.innerHTML = '<p>No hay nuevos lanzamientos disponibles.</p>';
+          return;
+        }
+        
+        // Mostrar el contenido
+        renderNewContent(data);
+      } catch (err) {
+        console.error('Error al cargar nuevos lanzamientos:', err);
+        document.getElementById('newContentContainer').innerHTML = 
+          '<p>Error al cargar nuevos lanzamientos. Intenta nuevamente.</p>';
+      }
+    }
+    
+    // Función para buscar en el contenido nuevo
+    async function searchNewContent(searchTerm) {
+      try {
+        const container = document.getElementById('newContentContainer');
+        container.innerHTML = '<p>Buscando...</p>';
+        
+        const { data, error } = await supabase
+          .from('contenido')
+          .select('*')
+          .ilike('titulo', `%${searchTerm}%`)
+          .order('created_at', { ascending: false });
+          
+        if (error) throw error;
+        
+        if (!data || data.length === 0) {
+          container.innerHTML = `<p>No se encontraron resultados para "${searchTerm}".</p>`;
+          return;
+        }
+        
+        renderNewContent(data);
+      } catch (err) {
+        console.error('Error en la búsqueda:', err);
+        document.getElementById('newContentContainer').innerHTML = 
+          '<p>Error al realizar la búsqueda. Intenta nuevamente.</p>';
+      }
+    }
+    
+    // Función para renderizar el contenido
+    function renderNewContent(contentItems) {
+      const container = document.getElementById('newContentContainer');
+      
+      container.innerHTML = contentItems.map(item => `
+        <div class="content-card" onclick="location.href='detail.html?id=${item.id}'">
+          <span class="new-badge">NUEVO</span>
+          <img src="${item.poster_url || 'assets/images/default-poster.jpg'}" 
+               alt="${item.titulo}" 
+               class="card-img"
+               onerror="this.src='assets/images/default-poster.jpg'">
+          <div class="card-info">
+            <h3>${item.titulo}</h3>
+            <p class="content-date">
+              ${formatDate(item.created_at)}
+            </p>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Función para formatear la fecha
+    function formatDate(dateString) {
+      if (!dateString) return '';
+      
+      const date = new Date(dateString);
+      return date.toLocaleDateString('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+    }
+  </script>
+  <script src="main.js"></script>
+  <script src="auth.js"></script>
+  <script src="navigation.js"></script>
+</body>
+
+</html>

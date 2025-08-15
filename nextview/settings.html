@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - Nextview</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="main.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #141414;
+            color: #f5f5f5;
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .settings-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #222;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+        }
+
+        h1 {
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            color: #e50914;
+        }
+
+        .settings-section {
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #444;
+        }
+
+        .settings-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            color: #f5f5f5;
+        }
+
+        .history-item {
+            display: flex;
+            background-color: #333;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .history-item:hover {
+            transform: translateY(-3px);
+            background-color: #3a3a3a;
+        }
+
+        .history-poster {
+            width: 100px;
+            height: 150px;
+            border-radius: 6px;
+            object-fit: cover;
+            margin-right: 1rem;
+        }
+
+        .history-info {
+            flex: 1;
+        }
+
+        .history-info h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.1rem;
+        }
+
+        .history-info p {
+            margin: 0.3rem 0;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .history-date {
+            color: #777;
+            font-size: 0.8rem;
+        }
+
+        .clear-history {
+            background-color: #e50914;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .clear-history:hover {
+            background-color: #b40c0c;
+        }
+
+        .no-history {
+            color: #aaa;
+            font-style: italic;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: #e50914;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .back-btn:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <button class="back-btn" onclick="history.back()"><i class="fas fa-arrow-left"></i> Volver</button>
+    
+    <div class="settings-container">
+        <h1><i class="fas fa-cog"></i> Configuración</h1>
+        
+        <div class="settings-section">
+            <h2><i class="fas fa-history"></i> Historial de Reproducciones</h2>
+            <div id="historyList">
+                <p class="no-history">Cargando tu historial...</p>
+            </div>
+            <button id="clearHistoryBtn" class="clear-history" style="display: none;">
+                <i class="fas fa-trash"></i> Limpiar Historial
+            </button>
+        </div>
+        
+        <div class="settings-section">
+            <h2><i class="fas fa-user"></i> Cuenta</h2>
+            <button id="logoutBtn" class="clear-history">
+                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Verificar autenticación
+            const { data: { user }, error: authError } = await supabase.auth.getUser();
+            if (authError || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Cargar historial de reproducciones
+            await loadViewingHistory(user.id);
+            
+            // Configurar botón de limpiar historial
+            document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
+                if (confirm('¿Estás seguro de que quieres borrar todo tu historial de reproducciones?')) {
+                    await clearViewingHistory(user.id);
+                    await loadViewingHistory(user.id);
+                }
+            });
+            
+            // Configurar botón de cerrar sesión
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                const { error } = await supabase.auth.signOut();
+                if (!error) {
+                    window.location.href = 'index.html';
+                } else {
+                    alert('Error al cerrar sesión');
+                }
+            });
+        });
+
+        // Función para cargar el historial de reproducciones
+        async function loadViewingHistory(userId) {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '<p class="no-history">Cargando tu historial...</p>';
+            
+            try {
+                // Obtener el historial con JOIN a la tabla de contenido
+                const { data: history, error } = await supabase
+                    .from('viewing_history')
+                    .select(`
+                        id,
+                        content_id,
+                        viewed_at,
+                        contenido:content_id (
+                            id,
+                            titulo,
+                            poster_url,
+                            descripcion,
+                            tipo,
+                            genero
+                        )
+                    `)
+                    .eq('user_id', userId)
+                    .order('viewed_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                if (!history || history.length === 0) {
+                    historyList.innerHTML = '<p class="no-history">No tienes historial de reproducciones aún.</p>';
+                    document.getElementById('clearHistoryBtn').style.display = 'none';
+                    return;
+                }
+                
+                // Mostrar el historial
+                let html = '';
+                history.forEach(item => {
+                    const viewedDate = new Date(item.viewed_at);
+                    const dateStr = viewedDate.toLocaleDateString('es-ES', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    html += `
+                        <div class="history-item" onclick="location.href='detail.html?id=${item.content_id}'">
+                            <img src="${item.contenido.poster_url || 'assets/images/default-poster.jpg'}" 
+                                 alt="${item.contenido.titulo}" 
+                                 class="history-poster"
+                                 onerror="this.src='assets/images/default-poster.jpg'">
+                            <div class="history-info">
+                                <h3>${item.contenido.titulo}</h3>
+                                <p>${item.contenido.tipo === 'pelicula' ? 'Película' : 'Serie'}</p>
+                                ${item.contenido.genero ? `<p>${item.contenido.genero.split(',')[0].trim()}</p>` : ''}
+                                <p class="history-date">Visto el ${dateStr}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                historyList.innerHTML = html;
+                document.getElementById('clearHistoryBtn').style.display = 'block';
+                
+            } catch (err) {
+                console.error('Error al cargar historial:', err);
+                historyList.innerHTML = '<p class="no-history">Error al cargar el historial. Intenta nuevamente.</p>';
+            }
+        }
+
+        // Función para limpiar el historial
+        async function clearViewingHistory(userId) {
+            try {
+                const { error } = await supabase
+                    .from('viewing_history')
+                    .delete()
+                    .eq('user_id', userId);
+                
+                if (error) throw error;
+                
+                return true;
+            } catch (err) {
+                console.error('Error al limpiar historial:', err);
+                alert('Error al limpiar el historial');
+                return false;
+            }
+        }
+    </script>
+</body>
+</html>

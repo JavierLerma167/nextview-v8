@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="main.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Detalles - Nextview</title>
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #141414;
+            color: #f5f5f5;
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #222;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        h1 {
+            margin-bottom: 1rem;
+        }
+
+        img {
+            max-width: 100%;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            line-height: 1.5;
+        }
+
+        .back-link,
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 1rem;
+            color: #e50914;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 1rem;
+        }
+
+        .back-link:hover,
+        .back-btn:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background-color: #b2070f;
+            color: white;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .loading {
+            font-style: italic;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <a href="index.html" class="back-link">&larr; Volver al inicio</a>
+        <button class="back-btn" onclick="history.back()">← Volver</button>
+
+        <h1 id="title" class="loading">Cargando...</h1>
+        <div class="error-message" id="errorMsg"></div>
+        <img id="poster" src="" alt="Poster" style="display:none;" />
+        <p id="genero"></p>
+        <p id="description"></p>
+        <video id="videoPlayer" controls style="width: 100%; max-height: 400px; margin-top: 1rem; display: none;">
+            <source src="" type="video/mp4" />
+            Tu navegador no soporta la reproducción de video.
+        </video>
+    </div>
+    <!-- Agrega esto después del reproductor de video -->
+    <div class="action-buttons">
+        <button id="downloadBtn" class="btn btn-download">
+            <i class="fas fa-download"></i> Descargar
+        </button>
+    </div>
+
+    <!-- Agrega estos estilos en el <style> existente -->
+    <style>
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn-download {
+            background-color: #4CAF50;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .btn-download:hover {
+            background-color: #3e8e41;
+        }
+
+        .download-progress {
+            width: 100%;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .download-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+    </style>
+
+    <!-- Agrega este div para mostrar el progreso -->
+    <div class="download-progress" id="downloadProgress">
+        <div class="progress-bar">
+            <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="download-info">
+            <span id="downloadStatus">Preparando descarga...</span>
+            <span id="downloadSpeed">0 MB/s</span>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+
+    <script>
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        const contentId = getQueryParam('id');
+
+        if (contentId) {
+            // Reemplaza el código actual en detail.html con este:
+
+            async function loadContentDetails(id) {
+                const errorMsg = document.getElementById('errorMsg');
+                errorMsg.style.display = 'none';
+                document.getElementById('poster').style.display = 'none';
+                document.getElementById('videoPlayer').style.display = 'none';
+                document.getElementById('genero').textContent = '';
+                document.getElementById('description').textContent = '';
+                document.getElementById('title').textContent = 'Cargando...';
+                document.getElementById('title').classList.add('loading');
+
+                try {
+                    // 1. Primero cargamos los detalles del contenido
+                    const { data, error } = await supabase
+                        .from('contenido')
+                        .select('*')
+                        .eq('id', id)
+                        .single();
+
+                    if (error || !data) throw error || new Error('No se encontró contenido');
+
+                    // 2. Mostramos los datos en la página
+                    document.getElementById('title').textContent = data.titulo;
+                    document.getElementById('title').classList.remove('loading');
+                    document.getElementById('genero').textContent = data.genero;
+                    document.getElementById('description').textContent = data.descripcion;
+
+                    if (data.poster_url) {
+                        const poster = document.getElementById('poster');
+                        poster.src = data.poster_url;
+                        poster.alt = data.titulo;
+                        poster.style.display = 'block';
+                    }
+
+                    const videoPlayer = document.getElementById('videoPlayer');
+                    if (data.video_url) {
+                        videoPlayer.style.display = 'block';
+                        videoPlayer.querySelector('source').src = data.video_url;
+                        videoPlayer.load();
+
+                        // 3. Registramos la visualización cuando el video comienza a reproducirse
+                        videoPlayer.addEventListener('play', () => {
+                            registerView(id);
+                        });
+                    } else {
+                        videoPlayer.style.display = 'none';
+                    }
+
+                    // 4. Configuramos el botón de descarga si existe
+                    const downloadBtn = document.getElementById('downloadBtn');
+                    if (downloadBtn) {
+                        downloadBtn.addEventListener('click', () => {
+                            // Tu código de descarga aquí
+                        });
+                    }
+
+                } catch (err) {
+                    document.getElementById('title').textContent = 'Error al cargar contenido';
+                    document.getElementById('title').classList.remove('loading');
+                    errorMsg.textContent = err.message || 'Ha ocurrido un error inesperado.';
+                    errorMsg.style.display = 'block';
+                }
+            }
+
+            // Función para registrar la visualización (ahora simplificada)
+            async function registerView(contentId) {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) return;
+
+                try {
+                    const { error } = await supabase
+                        .from('viewing_history')
+                        .upsert(
+                            { user_id: user.id, content_id: contentId },
+                            { onConflict: 'user_id,content_id' }
+                        );
+
+                    if (error) console.error('Error al registrar visualización:', error);
+                } catch (err) {
+                    console.error('Error al registrar visualización:', err);
+                }
+            }
+
+            // Iniciamos la carga cuando el DOM esté listo
+            document.addEventListener('DOMContentLoaded', () => {
+                const contentId = getQueryParam('id');
+                if (contentId) {
+                    loadContentDetails(contentId);
+                } else {
+                    document.getElementById('title').textContent = 'No se encontró contenido';
+                    document.getElementById('title').classList.remove('loading');
+                }
+            });
+
+            function getQueryParam(param) {
+                const urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get(param);
+            }
+
+            loadContentDetails(contentId);
+        } else {
+            document.getElementById('title').textContent = 'No se encontró contenido';
+            document.getElementById('genero').textContent = '';
+            document.getElementById('description').textContent = '';
+            document.getElementById('poster').style.display = 'none';
+            document.getElementById('videoPlayer').style.display = 'none';
+        }
+
+        // Agrega esto al final del <script> existente
+        document.addEventListener('DOMContentLoaded', () => {
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadProgress = document.getElementById('downloadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const downloadStatus = document.getElementById('downloadStatus');
+            const downloadSpeed = document.getElementById('downloadSpeed');
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', async () => {
+                    try {
+                        const contentId = getQueryParam('id');
+                        if (!contentId) return;
+
+                        // Obtener detalles del contenido
+                        const { data, error } = await supabase
+                            .from('contenido')
+                            .select('titulo, video_url, tipo')
+                            .eq('id', contentId)
+                            .single();
+
+                        if (error || !data || !data.video_url) {
+                            throw new Error('No se puede descargar este contenido');
+                        }
+
+                        // Mostrar progreso
+                        downloadProgress.style.display = 'block';
+                        downloadStatus.textContent = 'Iniciando descarga...';
+
+                        // Descargar el archivo
+                        await downloadFile(
+                            data.video_url,
+                            `${data.titulo}.${data.tipo === 'pelicula' ? 'mp4' : 'zip'}`,
+                            (progress) => {
+                                const percent = Math.round(progress.loaded / progress.total * 100);
+                                progressBar.style.width = `${percent}%`;
+
+                                // Calcular velocidad de descarga
+                                const speed = (progress.loaded / (1024 * 1024)).toFixed(2);
+                                downloadSpeed.textContent = `${speed} MB`;
+
+                                if (percent < 100) {
+                                    downloadStatus.textContent = `Descargando... ${percent}%`;
+                                } else {
+                                    downloadStatus.textContent = '¡Descarga completada!';
+                                }
+                            }
+                        );
+
+                    } catch (err) {
+                        console.error('Error al descargar:', err);
+                        downloadStatus.textContent = `Error: ${err.message}`;
+                        downloadStatus.style.color = '#ff4444';
+                    }
+                });
+            }
+
+            // Función para descargar archivos con progreso
+            async function downloadFile(url, filename, progressCallback) {
+                return new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('GET', url, true);
+                    xhr.responseType = 'blob';
+
+                    xhr.onprogress = (event) => {
+                        if (event.lengthComputable) {
+                            progressCallback({
+                                loaded: event.loaded,
+                                total: event.total
+                            });
+                        }
+                    };
+
+                    xhr.onload = () => {
+                        if (xhr.status === 200) {
+                            const blob = xhr.response;
+                            const a = document.createElement('a');
+                            a.href = window.URL.createObjectURL(blob);
+                            a.download = filename;
+                            a.style.display = 'none';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                document.body.removeChild(a);
+                                window.URL.revokeObjectURL(a.href);
+                                resolve();
+                            }, 100);
+                        } else {
+                            reject(new Error('Error en la descarga'));
+                        }
+                    };
+
+                    xhr.onerror = () => {
+                        reject(new Error('Error de red'));
+                    };
+
+                    xhr.send();
+                });
+            }
+        });
+    </script>
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                <span class="logo-icon">N</span>
+                <span class="logo-text">NEXTVIEW</span>
+            </div>
+            <div class="footer-links">
+                <div class="link-group">
+                    <h3>Navegación</h3>
+                    <a href="index.html">Inicio</a>
+                    <a href="movies.html">Películas</a>
+                    <a href="series.html">Series</a>
+                    <a href="#">Nuevo</a>
+                </div>
+                <div class="link-group">
+                    <h3>Legal</h3>
+                    <a href="#">Términos</a>
+                    <a href="#">Privacidad</a>
+                    <a href="#">Cookies</a>
+                </div>
+                <div class="link-group">
+                    <h3>Contacto</h3>
+                    <a href="#">Soporte</a>
+                    <a href="#">Facebook</a>
+                    <a href="#">Twitter</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-copyright">
+            <p>&copy; 2025 Nextview. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="main.js"></script>
+    <script src="auth.js"></script>
+    <script src="navigation.js"></script>
+</body>
+
+</html>
